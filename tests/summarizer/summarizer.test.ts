@@ -1,7 +1,30 @@
 import { describe, it, expect } from 'vitest';
 import { summarizeResponse, formatForLLM } from '../../src/summarizer/index.js';
+import type { SummaryConfig } from '../../src/summarizer/summarizer.js';
 
 describe('summarizeResponse', () => {
+  it('uses the default limits when optional settings are explicitly undefined', () => {
+    const data = {
+      items: [1, 2, 3, 4, 5, 6],
+      nested: { a: { b: { c: 1 } } },
+      note: 'x'.repeat(210),
+    };
+    const expected = summarizeResponse(data);
+    const options: Partial<SummaryConfig> = {};
+    const { includeMetadata, maxDepth, maxItems, maxStringLength } = options;
+    const actual = summarizeResponse(data, {
+      includeMetadata,
+      maxDepth,
+      maxItems,
+      maxStringLength,
+    });
+
+    expect(actual).toStrictEqual(expected);
+    expect(actual.metadata.truncated).toBe(true);
+    const { items } = actual.summary as { items: number[] & { _meta?: unknown } };
+    expect(items._meta).toEqual({ showing: 5, totalCount: 6 });
+  });
+
   describe('array truncation', () => {
     it('should truncate arrays to maxItems', () => {
       const data = { users: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] };
@@ -161,6 +184,19 @@ describe('summarizeResponse', () => {
 });
 
 describe('formatForLLM', () => {
+  it('renders _meta fields supplied by the GraphQL response', () => {
+    const result = formatForLLM({ _meta: 'response source', items: [{ _meta: 'record source' }] });
+
+    expect(result).toContain('**_meta**: response source');
+    expect(result).toContain('**_meta**: record source');
+  });
+
+  it('reports hidden results when the array item limit is zero', () => {
+    expect(formatForLLM([1, 2], { maxItems: 0 })).toBe('- _(2 more items...)_');
+    expect(formatForLLM([], { maxItems: 0 })).toBe('(empty list)');
+    expect(formatForLLM([1, 2], { includeMetadata: false, maxItems: 0 })).toBe('(empty list)');
+  });
+
   it('should produce markdown with headers for object keys', () => {
     const data = {
       users: [
