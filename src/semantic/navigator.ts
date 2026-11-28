@@ -95,8 +95,7 @@ const formatNamedDescription = ({
 };
 
 /**
- * SchemaNavigator provides semantic search over a GraphQL schema
- * using TF-IDF and cosine similarity.
+ * SchemaNavigator provides semantic search over a GraphQL schema using TF-IDF and cosine similarity.
  */
 export class SchemaNavigator {
   private schema: ParsedSchema | null = null;

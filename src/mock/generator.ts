@@ -69,12 +69,7 @@ const parseMockDirective = (description: string | null): unknown | undefined => 
 
   // Number
   const numericValue = Number(raw);
-  if (!Number.isNaN(numericValue)) {
-    return numericValue;
-  }
-
-  // Fallback: return raw string
-  return raw;
+  return Number.isNaN(numericValue) ? raw : numericValue;
 };
 
 /**
@@ -153,10 +148,9 @@ const generators = {
     const { arrayLength, depth, maxDepth, schema, visited } = context;
     // Unwrap NON_NULL
     if (typeReference.kind === 'NON_NULL') {
-      if (!typeReference.ofType) {
-        return null;
-      }
-      return generators.forTypeReference(context, typeReference.ofType, fieldName);
+      return typeReference.ofType
+        ? generators.forTypeReference(context, typeReference.ofType, fieldName)
+        : null;
     }
 
     // Handle LIST

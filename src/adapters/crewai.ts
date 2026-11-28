@@ -60,17 +60,16 @@ const typeReferenceToJsonSchema = (
   schema: ParsedSchema,
 ): Record<string, unknown> => {
   if (typeReference.kind === 'NON_NULL') {
-    if (!typeReference.ofType) {
-      return { type: 'string' };
-    }
-    return typeReferenceToJsonSchema(typeReference.ofType, schema);
+    return typeReference.ofType
+      ? typeReferenceToJsonSchema(typeReference.ofType, schema)
+      : { type: 'string' };
   }
 
   if (typeReference.kind === 'LIST') {
-    if (!typeReference.ofType) {
-      return { items: {}, type: 'array' };
-    }
-    return { items: typeReferenceToJsonSchema(typeReference.ofType, schema), type: 'array' };
+    return {
+      items: typeReference.ofType ? typeReferenceToJsonSchema(typeReference.ofType, schema) : {},
+      type: 'array',
+    };
   }
 
   const unwrapped = unwrapType(typeReference);

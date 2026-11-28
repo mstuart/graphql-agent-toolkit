@@ -22,7 +22,7 @@ export interface TypeReference {
 }
 
 // Preserve the original public type name for existing consumers.
-// eslint-disable-next-line unicorn/name-replacements
+
 export type TypeRef = TypeReference;
 
 export interface SchemaType {

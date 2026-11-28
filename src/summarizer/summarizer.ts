@@ -12,8 +12,7 @@ export interface SummaryMetadata {
 }
 
 /**
- * Summarize a GraphQL response by truncating arrays, limiting depth,
- * and shortening long strings.
+ * Summarize a GraphQL response by truncating arrays, limiting depth, and shortening long strings.
  */
 export const summarizeResponse = (
   data: unknown,
@@ -150,11 +149,9 @@ const renderer = {
       return lines.join('\n');
     }
 
-    if (typeof value === 'object') {
-      return renderer.objectAsSection(value as Record<string, unknown>, indent);
-    }
-
-    return String(value);
+    return typeof value === 'object'
+      ? renderer.objectAsSection(value as Record<string, unknown>, indent)
+      : String(value);
   },
 
   objectAsBullets: (object: Record<string, unknown>, indent: number): string => {
