@@ -11,13 +11,6 @@ export interface SummaryMetadata {
   originalSize: number;
 }
 
-const DEFAULT_CONFIG: SummaryConfig = {
-  includeMetadata: true,
-  maxDepth: 3,
-  maxItems: 5,
-  maxStringLength: 200,
-};
-
 /**
  * Summarize a GraphQL response by truncating arrays, limiting depth,
  * and shortening long strings.
@@ -26,7 +19,8 @@ export const summarizeResponse = (
   data: unknown,
   config?: Partial<SummaryConfig>,
 ): { summary: unknown; metadata: SummaryMetadata } => {
-  const resolvedConfig = { ...DEFAULT_CONFIG, ...config };
+  const ownConfig = { ...config };
+  const { includeMetadata = true, maxDepth = 3, maxItems = 5, maxStringLength = 200 } = ownConfig;
   const originalSize = JSON.stringify(data)?.length ?? 0;
   let isTruncated = false;
 
@@ -52,9 +46,9 @@ export const summarizeResponse = (
     }
 
     if (typeof value === 'string') {
-      if (value.length > resolvedConfig.maxStringLength) {
+      if (value.length > maxStringLength) {
         isTruncated = true;
-        return `${value.slice(0, resolvedConfig.maxStringLength)}...`;
+        return `${value.slice(0, maxStringLength)}...`;
       }
       return value;
     }
@@ -64,20 +58,18 @@ export const summarizeResponse = (
     }
 
     if (Array.isArray(value)) {
-      if (depth >= resolvedConfig.maxDepth) {
+      if (depth >= maxDepth) {
         isTruncated = true;
         return `[...${value.length} items]`;
       }
 
-      const items = value
-        .slice(0, resolvedConfig.maxItems)
-        .map((item) => summarize(item, depth + 1));
+      const items = value.slice(0, maxItems).map((item) => summarize(item, depth + 1));
 
-      if (value.length > resolvedConfig.maxItems) {
+      if (value.length > maxItems) {
         isTruncated = true;
-        if (resolvedConfig.includeMetadata) {
+        if (includeMetadata) {
           return Object.assign(items, {
-            _meta: { showing: resolvedConfig.maxItems, totalCount: value.length },
+            _meta: { showing: maxItems, totalCount: value.length },
           });
         }
       }
@@ -86,7 +78,7 @@ export const summarizeResponse = (
     }
 
     if (typeof value === 'object') {
-      if (depth >= resolvedConfig.maxDepth) {
+      if (depth >= maxDepth) {
         const keys = Object.keys(value as Record<string, unknown>);
         isTruncated = true;
         return `{...${keys.length} keys}`;
@@ -133,13 +125,13 @@ const renderer = {
     }
 
     if (Array.isArray(value)) {
-      if (value.length === 0) {
+      const meta = (value as unknown as Record<string, unknown>)._meta as
+        { totalCount: number; showing: number } | undefined;
+      if (!meta && value.length === 0) {
         return '(empty list)';
       }
 
       const lines: string[] = [];
-      const meta = (value as unknown as Record<string, unknown>)._meta as
-        { totalCount: number; showing: number } | undefined;
 
       for (const item of value) {
         if (typeof item === 'object' && item !== null && !Array.isArray(item)) {
@@ -166,7 +158,7 @@ const renderer = {
   },
 
   objectAsBullets: (object: Record<string, unknown>, indent: number): string => {
-    const entries = Object.entries(object).filter(([k]) => k !== '_meta');
+    const entries = Object.entries(object);
     if (entries.length === 0) {
       return '(empty)';
     }
@@ -197,7 +189,7 @@ const renderer = {
   },
 
   objectAsSection: (object: Record<string, unknown>, indent: number): string => {
-    const entries = Object.entries(object).filter(([k]) => k !== '_meta');
+    const entries = Object.entries(object);
     if (entries.length === 0) {
       return '(empty)';
     }
