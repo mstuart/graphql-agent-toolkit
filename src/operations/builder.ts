@@ -110,11 +110,7 @@ const buildSelectionSet = (typeName: string, context: SelectionContext): string 
 
   visited.delete(typeName);
 
-  if (lines.length === 0) {
-    return '';
-  }
-
-  return `{\n${lines.join('\n')}\n${closingIndent}}`;
+  return lines.length === 0 ? '' : `{\n${lines.join('\n')}\n${closingIndent}}`;
 };
 
 const capitalize = (input: string): string => input.charAt(0).toUpperCase() + input.slice(1);

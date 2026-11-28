@@ -17,15 +17,10 @@ export interface PaginatedResult<T = unknown> {
 const DEFAULT_PAGE_SIZE = 20;
 const DEFAULT_MAX_PAGES = 10;
 
-const unwrapTypeName = (typeReference: TypeReference): string | null => {
-  if (
-    (typeReference.kind === 'NON_NULL' || typeReference.kind === 'LIST') &&
-    typeReference.ofType
-  ) {
-    return unwrapTypeName(typeReference.ofType);
-  }
-  return typeReference.name;
-};
+const unwrapTypeName = (typeReference: TypeReference): string | null =>
+  (typeReference.kind === 'NON_NULL' || typeReference.kind === 'LIST') && typeReference.ofType
+    ? unwrapTypeName(typeReference.ofType)
+    : typeReference.name;
 
 const hasRelayPagination = (schema: ParsedSchema, typeName: string): boolean => {
   const type = schema.types.get(typeName);
@@ -69,8 +64,7 @@ const hasOffsetPagination = (schema: ParsedSchema, typeName: string): boolean =>
  *        AND a `pageInfo` field whose type has `hasNextPage` and `endCursor`.
  *
  * Offset: The type (or its parent query field) has `limit`/`offset` or `skip`/`take` args.
- *         We detect this by looking for fields on the Query type that return this typeName
- *         and have offset-style arguments.
+ *         We detect this by looking for fields on the Query type that return this typeName and have offset-style arguments.
  */
 export const detectPaginationStyle = (
   schema: ParsedSchema,
@@ -136,11 +130,12 @@ const extractItems = (data: unknown): unknown[] => {
     if (Array.isArray(value)) {
       return value;
     }
-    if (value && typeof value === 'object') {
-      const items = extractItems(value);
-      if (items.length > 0) {
-        return items;
-      }
+    if (!value || typeof value !== 'object') {
+      continue;
+    }
+    const items = extractItems(value);
+    if (items.length > 0) {
+      return items;
     }
   }
 
@@ -214,11 +209,8 @@ const executeRelayPaginated = async ({
 
     // Extract nodes from edges
     for (const edge of edges) {
-      if (edge && typeof edge === 'object' && 'node' in edge) {
-        allItems.push((edge as { node: unknown }).node);
-      } else {
-        allItems.push(edge);
-      }
+      const item = edge && typeof edge === 'object' && 'node' in edge ? edge.node : edge;
+      allItems.push(item);
     }
 
     hasMore = hasNextPage;

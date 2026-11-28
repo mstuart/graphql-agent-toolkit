@@ -16,10 +16,9 @@ const convertTypeReference = (
   { inputObjects, isNullable }: ConversionContext,
 ): z.ZodType => {
   if (typeReference.kind === 'NON_NULL') {
-    if (!typeReference.ofType) {
-      return z.unknown();
-    }
-    return convertTypeReference(typeReference.ofType, schema, { inputObjects, isNullable: false });
+    return typeReference.ofType
+      ? convertTypeReference(typeReference.ofType, schema, { inputObjects, isNullable: false })
+      : z.unknown();
   }
 
   if (typeReference.kind === 'LIST') {

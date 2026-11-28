@@ -111,8 +111,7 @@ const STOP_WORDS = new Set([
 ]);
 
 /**
- * Split camelCase/PascalCase identifiers into individual words,
- * lowercase them, and remove stop words.
+ * Split camelCase/PascalCase identifiers into individual words, lowercase them, and remove stop words.
  */
 export const tokenize = (text: string): string[] => {
   if (!text) {

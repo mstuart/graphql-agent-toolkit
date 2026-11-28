@@ -1,17 +1,38 @@
 import typescript from '@typescript-eslint/eslint-plugin';
 import globals from 'globals';
-import config from 'ultracite/eslint/core';
+import core from 'ultracite/eslint/core';
 
 export default [
-  ...config,
+  ...core,
   {
     ignores: ['**/*.json'],
+  },
+  {
+    rules: {
+      // Preserve the project's existing style policy during the toolchain upgrade.
+      'sonarjs/shorthand-property-grouping': 'off',
+      'unicorn/no-top-level-side-effects': ['error', { checkUnknownCalls: false }],
+      'unicorn/no-unnecessary-default-arguments': 'off',
+      'unicorn/no-unnecessary-parameters': 'off',
+      'unicorn/prefer-combined-guards': 'off',
+      'unicorn/prefer-continue': ['error', { checkShortBodies: true, maximumStatements: 1 }],
+      'unicorn/prefer-minimal-ternary': [
+        'error',
+        { checkComputedMemberAccess: false, checkVaryingBase: false },
+      ],
+      'unicorn/prefer-ternary': [
+        'error',
+        'always',
+        { checkComputedMemberAccess: false, checkVaryingBase: false },
+      ],
+    },
   },
   {
     files: ['**/*.ts', '**/*.tsx'],
     languageOptions: { parserOptions: { project: false } },
     rules: {
       ...typescript.configs['flat/disable-type-checked'].rules,
+      'require-await': 'off',
     },
   },
   {

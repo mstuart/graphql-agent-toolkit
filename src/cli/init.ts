@@ -41,8 +41,8 @@ const environmentNameForHeader = (key: string): string => {
 
 const sanitizeHeaderValue = (key: string, value: string): string => {
   const environmentName = environmentNameForHeader(key);
-  const bearer = value.toLowerCase().startsWith('bearer ');
-  return bearer ? `Bearer \${${environmentName}}` : `\${${environmentName}}`;
+  const isBearer = value.toLowerCase().startsWith('bearer ');
+  return isBearer ? `Bearer \${${environmentName}}` : `\${${environmentName}}`;
 };
 
 const sanitizeHeadersForConfig = (headers: Record<string, string>): Record<string, string> =>

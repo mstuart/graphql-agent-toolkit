@@ -6,17 +6,11 @@ import type { TypeReference } from '../types/index.js';
  */
 export const typeReferenceToString = (typeReference: TypeReference): string => {
   if (typeReference.kind === 'NON_NULL') {
-    if (!typeReference.ofType) {
-      return 'Unknown!';
-    }
-    return `${typeReferenceToString(typeReference.ofType)}!`;
+    return typeReference.ofType ? `${typeReferenceToString(typeReference.ofType)}!` : 'Unknown!';
   }
 
   if (typeReference.kind === 'LIST') {
-    if (!typeReference.ofType) {
-      return '[Unknown]';
-    }
-    return `[${typeReferenceToString(typeReference.ofType)}]`;
+    return typeReference.ofType ? `[${typeReferenceToString(typeReference.ofType)}]` : '[Unknown]';
   }
 
   return typeReference.name ?? 'Unknown';
@@ -33,12 +27,7 @@ export const isRequired = (typeReference: TypeReference): boolean =>
 /**
  * Unwraps a TypeRef to get the underlying named type.
  */
-export const unwrapType = (typeReference: TypeReference): TypeReference => {
-  if (
-    (typeReference.kind === 'NON_NULL' || typeReference.kind === 'LIST') &&
-    typeReference.ofType
-  ) {
-    return unwrapType(typeReference.ofType);
-  }
-  return typeReference;
-};
+export const unwrapType = (typeReference: TypeReference): TypeReference =>
+  (typeReference.kind === 'NON_NULL' || typeReference.kind === 'LIST') && typeReference.ofType
+    ? unwrapType(typeReference.ofType)
+    : typeReference;
