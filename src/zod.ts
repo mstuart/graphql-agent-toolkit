@@ -84,8 +84,8 @@ const convertTypeReference = (
 };
 
 /**
-Preserve GraphQL nullability while sharing recursive input object schemas.
-*/
+ * Preserve GraphQL nullability while sharing recursive input object schemas.
+ */
 export const typeReferenceToZod = (
   typeReference: TypeReference,
   schema: ParsedSchema,
@@ -94,8 +94,8 @@ export const typeReferenceToZod = (
   convertTypeReference(typeReference, schema, { inputObjects: new Map(), isNullable });
 
 /**
-A non-null argument with a default may be omitted, but may not be null.
-*/
+ * A non-null argument with a default may be omitted, but may not be null.
+ */
 export const argumentToZod = (argument: SchemaArgument, schema: ParsedSchema): z.ZodType => {
   const converted = typeReferenceToZod(argument.type, schema);
   return argument.defaultValue === null ? converted : converted.optional();
