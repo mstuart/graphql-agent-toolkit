@@ -344,6 +344,31 @@ describe('executePaginated - Offset', () => {
     expect(firstCall?.at(1)).toEqual({ skip: 0, take: 1 });
   });
 
+  it('uses the declared limit and offset when other variables start with skip or take', async () => {
+    const execute = vi.fn().mockResolvedValue(JSON.stringify({ users: [] }));
+    const executor = { execute } as unknown as GraphQLExecutor;
+    const operation = `query Users($limit: Int, $offset: Int, $skipGroup: String, $takeGroup: String) {
+      users(limit: $limit, offset: $offset, exclude: $skipGroup, include: $takeGroup) { id }
+    }`;
+
+    await executePaginated(
+      executor,
+      operation,
+      { offset: 8, skipGroup: 'a', takeGroup: 'b' },
+      {
+        pageSize: 3,
+        style: 'offset',
+      },
+    );
+
+    expect(execute).toHaveBeenCalledExactlyOnceWith(operation, {
+      limit: 3,
+      offset: 8,
+      skipGroup: 'a',
+      takeGroup: 'b',
+    });
+  });
+
   it('should respect maxPages limit for offset pagination', async () => {
     const pageResponse = JSON.stringify({
       users: [{ id: '1' }, { id: '2' }],
