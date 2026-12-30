@@ -1,3 +1,5 @@
+import { getOperationAST, GraphQLError, parse } from 'graphql';
+import type { DocumentNode } from 'graphql';
 import type { ParsedSchema, TypeReference } from '../types/index.js';
 import type { GraphQLExecutor } from '../mcp/executor.js';
 
@@ -142,18 +144,30 @@ const extractItems = (data: unknown): unknown[] => {
   return [];
 };
 
-/**
- * Check if operation string looks like a Relay query (has after/first variables and pageInfo).
- */
-const isRelayOperation = (operation: string): boolean =>
-  operation.includes('$after') && operation.includes('$first') && operation.includes('pageInfo');
+const getVariableNames = (operation: string): Set<string> => {
+  let document: DocumentNode;
+  try {
+    document = parse(operation, { noLocation: true });
+  } catch (error) {
+    // Leave syntax diagnostics to the executor.
+    if (error instanceof GraphQLError) {
+      return new Set();
+    }
+    throw error;
+  }
+  const definition = getOperationAST(document);
+  return new Set(definition?.variableDefinitions?.map(({ variable }) => variable.name.value));
+};
 
-/**
- * Check if operation string looks like an offset query (has limit/offset or skip/take).
- */
-const isOffsetOperation = (operation: string): boolean =>
-  (operation.includes('$limit') && operation.includes('$offset')) ||
-  (operation.includes('$skip') && operation.includes('$take'));
+const detectOperationPagination = (operation: string) => {
+  const names = getVariableNames(operation);
+  const shouldUseSkipTake = names.has('skip') && names.has('take');
+  return {
+    hasOffset: shouldUseSkipTake || (names.has('limit') && names.has('offset')),
+    isRelay: names.has('after') && names.has('first') && operation.includes('pageInfo'),
+    shouldUseSkipTake,
+  };
+};
 
 interface PaginationExecutionContext {
   executor: GraphQLExecutor;
@@ -237,25 +251,20 @@ const executeRelayPaginated = async ({
   return result;
 };
 
-const executeOffsetPaginated = async ({
-  executor,
-  maxPages,
-  operation,
-  pageSize,
-  variables,
-}: PaginationExecutionContext): Promise<PaginatedResult> => {
+const executeOffsetPaginated = async (
+  { executor, maxPages, operation, pageSize, variables }: PaginationExecutionContext,
+  shouldUseSkipTake: boolean,
+): Promise<PaginatedResult> => {
   const allItems: unknown[] = [];
   let hasMore = true;
   let pageCount = 0;
 
-  // Detect whether to use limit/offset or skip/take
-  const useSkipTake = operation.includes('$skip') && operation.includes('$take');
-  let currentOffset = Number((useSkipTake ? variables.skip : variables.offset) ?? 0);
+  let currentOffset = Number((shouldUseSkipTake ? variables.skip : variables.offset) ?? 0);
 
   while (hasMore && pageCount < maxPages) {
     const pageVariables: Record<string, unknown> = { ...variables };
 
-    if (useSkipTake) {
+    if (shouldUseSkipTake) {
       pageVariables.skip = currentOffset;
       pageVariables.take = pageSize;
     } else {
@@ -311,12 +320,16 @@ export const executePaginated = async (
     );
   }
 
-  if (style === 'relay' || (style === 'auto' && isRelayOperation(operation))) {
+  const { isRelay, hasOffset, shouldUseSkipTake } = detectOperationPagination(operation);
+  if (style === 'relay' || (style === 'auto' && isRelay)) {
     return executeRelayPaginated({ executor, maxPages, operation, pageSize, variables });
   }
 
-  if (style === 'offset' || (style === 'auto' && isOffsetOperation(operation))) {
-    return executeOffsetPaginated({ executor, maxPages, operation, pageSize, variables });
+  if (style === 'offset' || (style === 'auto' && hasOffset)) {
+    return executeOffsetPaginated(
+      { executor, maxPages, operation, pageSize, variables },
+      shouldUseSkipTake,
+    );
   }
 
   // Fallback: execute once, no pagination
